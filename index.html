@@ -11,6 +11,32 @@
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
+    /* 1% BETTER GRID */
+    .habit-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .habit-controls input[type="month"] { width: auto; padding: 8px 10px; font-size: 0.9rem; }
+    .habit-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    .habit-grid { border-collapse: collapse; width: 100%; font-size: 0.75rem; min-width: 720px; }
+    .habit-grid th, .habit-grid td { border: 1px solid #e2e8f0; text-align: center; padding: 4px; }
+    .habit-grid th.sticky, .habit-grid td.sticky {
+      position: sticky; left: 0; background: #fff; text-align: left;
+      padding: 6px 8px; font-weight: 600; min-width: 140px; z-index: 2;
+    }
+    .habit-cell { width: 26px; height: 28px; cursor: pointer; font-weight: 600; transition: transform 0.1s; }
+    .habit-cell:hover { outline: 2px solid var(--primary); }
+    .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.74rem; margin-top: 8px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    /* Modal Input Harian */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      z-index: 99; align-items: center; justify-content: center; padding: 12px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      background: #fff; border-radius: 16px; padding: 18px; width: 100%;
+      max-width: 460px; max-height: 90vh; overflow-y: auto;
+    }
+    
     .table-wrap { overflow-x: auto; margin-top: 8px; }
     .idea-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     .idea-table th, .idea-table td {
@@ -569,29 +595,93 @@
       </div>
     </div>
 
-    <!-- ===================================== -->
+   <!-- ===================================== -->
     <!-- HALAMAN 5: 1% BETTER HABIT TRACKER    -->
     <!-- ===================================== -->
     <div id="view-habit" class="view">
       <button type="button" class="btn-back" onclick="openView('home')">← Kembali ke Menu</button>
-      <div class="card">
-        <h2><span>📈</span> 1% Better Daily Tracker</h2>
-        <p class="item-meta" style="margin-top:0;">Kirim laporan harian bebas, setup target bulan baru, atau minta rekap mingguan/bulanan. Sistem AI otomatis memakai aturan <strong>Minimum Viable Dose</strong> dan <em>jangan putus 2 kali berturut-turut</em>.</p>
 
-        <div class="btn-row">
-          <button type="button" class="btn-chip" onclick="kirimTemplateHabit('Setup Bulan Baru: ')">+ Setup Bulan</button>
-          <button type="button" class="btn-chip" onclick="kirimTemplateHabit('Rekap Mingguan')">Rekap Mingguan</button>
-          <button type="button" class="btn-chip" onclick="kirimTemplateHabit('Rekap Bulanan')">Rekap Bulanan</button>
+      <!-- SETUP BULAN & TABEL 30 HARI -->
+      <div class="card">
+        <h2><span>📈</span> 1% Better — Tabel Habit 30 Hari</h2>
+        <div class="habit-controls">
+          <input type="month" id="habitMonth" onchange="loadHabitMonth()" />
+          <button type="button" class="btn-chip" onclick="bukaModalSetup()">⚙️ Setup Habit (Maks 10)</button>
+          <button type="button" class="btn-chip" onclick="loadHabitMonth()">↻ Muat Ulang</button>
         </div>
 
-        <label for="habitLog">Laporan Harian</label>
-        <textarea id="habitLog" placeholder="Contoh: hari ini deep study 90 mnt, nulis 250 kata, tidur 6 jam, baca 12 hal, lari 0"></textarea>
+        <div class="habit-table-wrap">
+          <table class="habit-grid" id="habitGridTable">
+            <thead><tr><th>Memuat tabel...</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
 
-        <button type="button" class="btn-primary" onclick="kirimHabitKeChat()">Kirim ke Evaluator AI</button>
+        <div class="legend">
+          <span><i class="dot" style="background:#f1f5f9;border:1px solid #cbd5e1;"></i> Kosong</span>
+          <span><i class="dot" style="background:#fecaca;"></i> &lt; Minimum</span>
+          <span><i class="dot" style="background:#fef08a;"></i> Lantai Min</span>
+          <span><i class="dot" style="background:#86efac;"></i> Hampir Ideal</span>
+          <span><i class="dot" style="background:#16a34a;"></i> Target Ideal!</span>
+        </div>
+      </div>
+
+      <!-- TABEL HAL PALING MENGGELITIK -->
+      <div class="card">
+        <h2><span>🧐</span> Hal yang Paling Menggelitik Hari Ini</h2>
+        <form id="menggelitikForm" style="margin-bottom:14px;">
+          <div style="display:flex; gap:8px;">
+            <input type="number" id="gelitikTgl" min="1" max="31" required placeholder="Tgl" style="width:74px;" />
+            <input type="text" id="gelitikTeks" required placeholder="Apa kejadian, pikiran, atau momen paling menggelitik hari ini?" />
+            <button type="submit" class="btn-chat" style="white-space:nowrap;">Simpan</button>
+          </div>
+        </form>
+
+        <div class="table-wrap">
+          <table class="idea-table">
+            <thead>
+              <tr>
+                <th style="width:52px;">Tgl</th>
+                <th>Hal yang Paling Menggelitik</th>
+              </tr>
+            </thead>
+            <tbody id="gelitikTableBody">
+              <tr><td colspan="2" class="item-meta">Belum ada catatan bulan ini.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
-  </div>
 
+    <!-- MODAL SETUP HABIT (MAKS 10) -->
+    <div id="modalSetup" class="modal-bg">
+      <div class="modal-card">
+        <h2 style="margin-top:0;">⚙️ Setup Habit Bulan Ini</h2>
+        <p class="item-meta">Maksimal 10 habit. Isi nama, satuan (menit/hal/km), target ideal, dan lantai minimum.</p>
+        <div id="setupRows"></div>
+        <button type="button" class="btn-chip" onclick="tambahBarisSetup()" style="margin-top:8px;">+ Tambah Habit</button>
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <button type="button" class="btn-primary" style="margin:0;" onclick="simpanSetupHabit()">Simpan Setup</button>
+          <button type="button" class="btn-back" style="margin:0;" onclick="tutupModal('modalSetup')">Batal</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL ISI SEL HARIAN -->
+    <div id="modalLog" class="modal-bg">
+      <div class="modal-card">
+        <h2 style="margin-top:0;" id="modalLogTitle">Log Tanggal -</h2>
+        <div id="modalLogInputs"></div>
+        <label for="logGelitik">Hal Paling Menggelitik (Opsional)</label>
+        <textarea id="logGelitik" placeholder="Catat 1 hal unik/lucu/menarik hari ini..."></textarea>
+        <div id="logAiFeedback" class="item-meta" style="margin-top:8px; padding:8px; background:#f8fafc; border-radius:8px; display:none;"></div>
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <button type="button" class="btn-primary" style="margin:0;" onclick="simpanLogHarian()">Simpan &amp; Warnai</button>
+          <button type="button" class="btn-back" style="margin:0;" onclick="tutupModal('modalLog')">Tutup</button>
+        </div>
+      </div>
+    </div>
+    
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6MO2K6yu6Z930Anb8cUpzfBTZWRIcG8kKXy0a3hCYT4j90WG89goS7dbM9P32k6PM8A/exec";
 
@@ -625,6 +715,7 @@
     headerSub.textContent = viewTitles[name] || viewTitles.home;
     if (name === "competition") loadData();
     if (name === "ideas") loadIdeas();
+    if (name === "habit") loadHabitMonth();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1071,6 +1162,276 @@
         alert("Error jaringan: " + err.message);
       }
     }
+
+    // =====================================
+    // 1% BETTER HABIT TRACKER (30 HARI)
+    // =====================================
+    let currentHabits = [];
+    let currentLogs = {}; // { "1": { values, warna, skor, evaluasi, menggelitik } }
+    let activeLogDay = 1;
+
+    // Set default bulan ke bulan sekarang (YYYY-MM)
+    const now = new Date();
+    const defaultMonth = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+    document.getElementById("habitMonth").value = defaultMonth;
+    document.getElementById("gelitikTgl").value = now.getDate();
+
+    function getDaysInMonth(ym) {
+      const [y, m] = ym.split("-").map(Number);
+      return new Date(y, m, 0).getDate();
+    }
+
+    function tutupModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    async function loadHabitMonth() {
+      const token = getAppToken();
+      const ym = document.getElementById("habitMonth").value;
+      if (!token || !ym) return;
+
+      try {
+        const [resSetup, resLog] = await Promise.all([
+          fetch(SCRIPT_URL + "?token=" + encodeURIComponent(token) + "&sheet=Habit_Setup&t=" + Date.now(), { cache: "no-store" }).then(r => r.json()),
+          fetch(SCRIPT_URL + "?token=" + encodeURIComponent(token) + "&sheet=Habit_Log&t=" + Date.now(), { cache: "no-store" }).then(r => r.json())
+        ]);
+
+        // Ambil setup bulan ini
+        currentHabits = [];
+        if (Array.isArray(resSetup)) {
+          const found = resSetup.find(r => String(r["Bulan"]).startsWith(ym));
+          if (found && found["Habits_JSON"]) {
+            try { currentHabits = JSON.parse(found["Habits_JSON"]); } catch (e) {}
+          }
+        }
+
+        // Ambil log bulan ini
+        currentLogs = {};
+        if (Array.isArray(resLog)) {
+          resLog.filter(r => String(r["Bulan"]).startsWith(ym)).forEach(r => {
+            const tgl = String(r["Tanggal"]);
+            let vals = {};
+            try { vals = JSON.parse(r["Data_JSON"] || "{}"); } catch (e) {}
+            currentLogs[tgl] = {
+              values: vals,
+              warna: r["Warna"] || "#f1f5f9",
+              skor: Number(r["Skor"] || 0),
+              evaluasi: r["Evaluasi_AI"] || "",
+              menggelitik: r["Menggelitik"] || ""
+            };
+          });
+        }
+
+        renderHabitGrid(ym);
+        renderGelitikTable();
+      } catch (err) {
+        console.error("Gagal memuat habit:", err);
+      }
+    }
+
+    function renderHabitGrid(ym) {
+      const table = document.getElementById("habitGridTable");
+      const days = getDaysInMonth(ym);
+
+      if (currentHabits.length === 0) {
+        table.innerHTML = `<thead><tr><th style="padding:12px;">Belum ada habit untuk bulan ${ym}. Klik "⚙️ Setup Habit (Maks 10)" di atas!</th></tr></thead><tbody></tbody>`;
+        return;
+      }
+
+      let thead = `<tr><th class="sticky">Habit (Target)</th>`;
+      for (let d = 1; d <= days; d++) thead += `<th>${d}</th>`;
+      thead += `</tr>`;
+
+      let tbody = "";
+      currentHabits.forEach((h, hIdx) => {
+        tbody += `<tr><td class="sticky">${h.nama}<br><span style="font-weight:400;color:#64748b;">Min ${h.min} / Ideal ${h.ideal} ${h.satuan}</span></td>`;
+        for (let d = 1; d <= days; d++) {
+          const log = currentLogs[String(d)];
+          const val = log && log.values ? (log.values[hIdx] ?? "") : "";
+          const bg = getCellColor(val, h.min, h.ideal);
+          tbody += `<td class="habit-cell" style="background:${bg};" onclick="bukaModalLog(${d})" title="Tgl ${d}: ${val || '-'}">${val !== "" ? val : ""}</td>`;
+        }
+        tbody += `</tr>`;
+      });
+
+      // Baris Skor Efektivitas AI Harian
+      tbody += `<tr><td class="sticky" style="background:#f8fafc;">⭐ Efektivitas AI</td>`;
+      for (let d = 1; d <= days; d++) {
+        const log = currentLogs[String(d)];
+        const bg = log ? log.warna : "#f1f5f9";
+        const skor = log && log.skor ? log.skor + "%" : "";
+        tbody += `<td class="habit-cell" style="background:${bg};font-size:0.65rem;" onclick="bukaModalLog(${d})">${skor}</td>`;
+      }
+      tbody += `</tr>`;
+
+      table.innerHTML = `<thead>${thead}</thead><tbody>${tbody}</tbody>`;
+    }
+
+    function getCellColor(val, min, ideal) {
+      if (val === "" || val === null || val === undefined) return "#f1f5f9";
+      const n = Number(val);
+      if (n >= Number(ideal)) return "#16a34a";
+      if (n >= Number(ideal) * 0.7) return "#86efac";
+      if (n >= Number(min)) return "#fef08a";
+      return "#fecaca";
+    }
+
+    function renderGelitikTable() {
+      const tbody = document.getElementById("gelitikTableBody");
+      const entries = Object.keys(currentLogs)
+        .filter(d => currentLogs[d].menggelitik && currentLogs[d].menggelitik.trim() !== "")
+        .sort((a, b) => Number(a) - Number(b));
+
+      if (entries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="2" class="item-meta">Belum ada catatan bulan ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = entries.map(d => `
+        <tr>
+          <td><strong>${d}</strong></td>
+          <td>${currentLogs[d].menggelitik}</td>
+        </tr>
+      `).join("");
+    }
+
+    // --- SETUP HABIT ---
+    function bukaModalSetup() {
+      const container = document.getElementById("setupRows");
+      container.innerHTML = "";
+      const list = currentHabits.length > 0 ? currentHabits : [{ nama: "", satuan: "mnt", min: 10, ideal: 30 }];
+      list.forEach(h => tambahBarisSetup(h));
+      document.getElementById("modalSetup").classList.add("open");
+    }
+
+    function tambahBarisSetup(h = { nama: "", satuan: "mnt", min: 1, ideal: 10 }) {
+      const container = document.getElementById("setupRows");
+      if (container.children.length >= 10) return alert("Maksimal 10 habit per bulan.");
+      const div = document.createElement("div");
+      div.style.cssText = "display:grid; grid-template-columns:2fr 1fr 1fr 1fr auto; gap:4px; margin-bottom:6px; align-items:center;";
+      div.innerHTML = `
+        <input type="text" class="s-nama" placeholder="Nama habit" value="${h.nama || ''}" style="padding:6px;font-size:0.8rem;" />
+        <input type="text" class="s-satuan" placeholder="Satuan" value="${h.satuan || ''}" style="padding:6px;font-size:0.8rem;" />
+        <input type="number" class="s-min" placeholder="Min" value="${h.min ?? 1}" style="padding:6px;font-size:0.8rem;" />
+        <input type="number" class="s-ideal" placeholder="Ideal" value="${h.ideal ?? 10}" style="padding:6px;font-size:0.8rem;" />
+        <button type="button" onclick="this.parentElement.remove()" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:6px 8px;cursor:pointer;">×</button>
+      `;
+      container.appendChild(div);
+    }
+
+    async function simpanSetupHabit() {
+      const token = getAppToken();
+      const ym = document.getElementById("habitMonth").value;
+      const rows = Array.from(document.getElementById("setupRows").children);
+      const habits = rows.map(r => ({
+        nama: r.querySelector(".s-nama").value.trim(),
+        satuan: r.querySelector(".s-satuan").value.trim() || "x",
+        min: Number(r.querySelector(".s-min").value || 0),
+        ideal: Number(r.querySelector(".s-ideal").value || 1)
+      })).filter(h => h.nama !== "");
+
+      if (habits.length === 0) return alert("Isi minimal 1 habit.");
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ token, action: "save_habit_setup", bulan: ym, habits })
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          tutupModal("modalSetup");
+          loadHabitMonth();
+        } else alert("Gagal: " + json.pesan);
+      } catch (err) { alert("Error: " + err.message); }
+    }
+
+    // --- INPUT LOG HARIAN ---
+    function bukaModalLog(day) {
+      activeLogDay = day;
+      const ym = document.getElementById("habitMonth").value;
+      document.getElementById("modalLogTitle").textContent = `Log Tanggal ${day} (${ym})`;
+
+      const log = currentLogs[String(day)] || { values: {}, menggelitik: "", evaluasi: "" };
+      const wrap = document.getElementById("modalLogInputs");
+      wrap.innerHTML = currentHabits.map((h, i) => `
+        <label style="margin:8px 0 4px;">${h.nama} <span style="font-weight:400;color:#64748b;">(Min ${h.min} / Ideal ${h.ideal} ${h.satuan})</span></label>
+        <input type="number" class="l-val" data-idx="${i}" value="${log.values[i] ?? ''}" placeholder="0" />
+      `).join("");
+
+      document.getElementById("logGelitik").value = log.menggelitik || "";
+      const fb = document.getElementById("logAiFeedback");
+      if (log.evaluasi) {
+        fb.style.display = "block";
+        fb.textContent = log.evaluasi;
+      } else {
+        fb.style.display = "none";
+      }
+      document.getElementById("modalLog").classList.add("open");
+    }
+
+    async function simpanLogHarian() {
+      const token = getAppToken();
+      const ym = document.getElementById("habitMonth").value;
+      const values = {};
+      let totalRatio = 0;
+
+      document.querySelectorAll(".l-val").forEach(inp => {
+        const idx = inp.dataset.idx;
+        const val = inp.value === "" ? 0 : Number(inp.value);
+        values[idx] = val;
+        const ideal = Number(currentHabits[idx].ideal) || 1;
+        totalRatio += Math.min(1, val / ideal);
+      });
+
+      const skor = Math.round((totalRatio / Math.max(1, currentHabits.length)) * 100);
+      let warna = "#fecaca";
+      let evalText = "Hari yang berat—tetap tenang, ingat prinsip jangan putus 2 kali berturut-turut!";
+      if (skor >= 90) { warna = "#16a34a"; evalText = `Luar biasa (${skor}%)! Hampir seluruh target ideal hari ini tembus.`; }
+      else if (skor >= 65) { warna = "#86efac"; evalText = `Mantap (${skor}%)! Konsistensi di atas lantai minimum terjaga baik.`; }
+      else if (skor >= 35) { warna = "#fef08a"; evalText = `Cukup (${skor}%). Lantai minimum terpenuhi, besok gas sedikit lagi!`; }
+
+      const menggelitik = document.getElementById("logGelitik").value.trim();
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token, action: "save_habit_log", bulan: ym, tanggal: activeLogDay,
+            values, warna, skor, evaluasi: evalText, menggelitik
+          })
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          tutupModal("modalLog");
+          loadHabitMonth();
+        } else alert("Gagal: " + json.pesan);
+      } catch (err) { alert("Error: " + err.message); }
+    }
+
+    // --- FORM CEPAT HAL MENGGELITIK ---
+    document.getElementById("menggelitikForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const token = getAppToken();
+      const ym = document.getElementById("habitMonth").value;
+      const tgl = Number(document.getElementById("gelitikTgl").value);
+      const teks = document.getElementById("gelitikTeks").value.trim();
+      if (!token || !teks) return;
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ token, action: "save_menggelitik", bulan: ym, tanggal: tgl, menggelitik: teks })
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          document.getElementById("gelitikTeks").value = "";
+          loadHabitMonth();
+        } else alert("Gagal: " + json.pesan);
+      } catch (err) { alert("Error: " + err.message); }
+    });
   </script>
 </body>
 </html>
