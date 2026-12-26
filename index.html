@@ -623,23 +623,32 @@
         }
 
         dataList.innerHTML = rows.slice().reverse().map((item) => {
-          const tgl = item["Deadline"] ? String(item["Deadline"]).split("T")[0] : "-";
-          const rawLink = item["Link QR / Guidebook"] || "";
-          const linkHtml = rawLink && rawLink !== "-"
-            ? rawLink.split("\n").map((l) =>
-                l.startsWith("http") ? `<a href="${l}" target="_blank" rel="noopener">${l}</a>` : l
-              ).join(" | ")
-            : "-";
+         const status = item["Status"] || "Terjadwal";
+          let statusColor = "#1e40af";
+          let statusBg = "#dbeafe";
+          if (status === "Selesai") {
+            statusColor = "#15803d";
+            statusBg = "#dcfce7";
+          } else if (status === "Tidak Selesai") {
+            statusColor = "#b91c1c";
+            statusBg = "#fee2e2";
+          }
+
+          const tombolSelesai = (status !== "Selesai" && item._row)
+            ? `<button type="button" onclick="tandaiSelesai(${item._row})" style="margin-top:6px;padding:4px 10px;border:none;border-radius:6px;background:#16a34a;color:#fff;font-size:0.78rem;font-weight:600;cursor:pointer;">✓ Tandai Selesai</button>`
+            : "";
 
           return `
             <div class="list-item">
               <div>
                 <span class="badge">${item["Modul"] || "Lomba"}</span>
+                <span class="badge" style="background:${statusBg};color:${statusColor};">${status}</span>
                 <span class="item-meta">Deadline: <strong>${tgl}</strong></span>
               </div>
               <div class="item-title">${item["Judul Kegiatan"] || "(Tanpa judul)"}</div>
               <div class="item-meta">Link: ${linkHtml}</div>
               <div class="item-meta">${item["Catatan"] || ""}</div>
+              ${tombolSelesai}
             </div>
           `;
         }).join("");
@@ -650,6 +659,32 @@
 
     // Muat data awal
     loadData();
+
+    async function tandaiSelesai(rowNum) {
+      const token = getAppToken();
+      if (!token) return;
+      if (!confirm("Konfirmasi lomba ini sudah selesai?")) return;
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token: token,
+            action: "selesai",
+            row: rowNum
+          })
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          loadData();
+        } else {
+          alert("Gagal: " + (json.pesan || "Error"));
+        }
+      } catch (err) {
+        alert("Error jaringan: " + err.message);
+      }
+    }
   </script>
 </body>
 </html>
