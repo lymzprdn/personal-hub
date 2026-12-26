@@ -599,8 +599,7 @@
       }
     });
 
-    // 6. AMBIL & TAMPILKAN DATA
-    async function loadData() {
+   async function loadData() {
       const token = getAppToken();
       if (!token) {
         dataList.textContent = "Password belum diisi.";
@@ -623,7 +622,15 @@
         }
 
         dataList.innerHTML = rows.slice().reverse().map((item) => {
-         const status = item["Status"] || "Terjadwal";
+          const tgl = item["Deadline"] ? String(item["Deadline"]).split("T")[0] : "-";
+          const rawLink = item["Link QR / Guidebook"] || "";
+          const linkHtml = rawLink && rawLink !== "-"
+            ? rawLink.split("\n").map((l) =>
+                l.startsWith("http") ? `<a href="${l}" target="_blank" rel="noopener">${l}</a>` : l
+              ).join(" | ")
+            : "-";
+
+          const status = item["Status"] || "Terjadwal";
           let statusColor = "#1e40af";
           let statusBg = "#dbeafe";
           if (status === "Selesai") {
