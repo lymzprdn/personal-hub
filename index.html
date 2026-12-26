@@ -688,7 +688,10 @@
 
       tbody.innerHTML = `<tr><td colspan="4" class="item-meta">Memuat daftar ide...</td></tr>`;
       try {
-        const res = await fetch(SCRIPT_URL + "?token=" + encodeURIComponent(token) + "&sheet=Ideas");
+        const res = await fetch(
+          SCRIPT_URL + "?token=" + encodeURIComponent(token) + "&sheet=Ideas&t=" + Date.now(),
+          { cache: "no-store" }
+        );
         const rows = await res.json();
 
         if (!Array.isArray(rows) || rows.length === 0) {
@@ -697,7 +700,7 @@
         }
 
         tbody.innerHTML = rows.map((item, idx) => {
-          const isDone = item["Status"] === "Done";
+          const isDone = String(item["Status"] || "").trim().toLowerCase() === "done";
           const nextStatus = isDone ? "Undone" : "Done";
           const btnClass = isDone ? "btn-done" : "btn-undone";
           const label = isDone ? "✓ Done" : "○ Undone";
@@ -719,7 +722,7 @@
         tbody.innerHTML = `<tr><td colspan="4" style="color:#b91c1c;">Gagal memuat: ${err.message}</td></tr>`;
       }
     }
-
+    
     async function toggleIdea(rowNum, newStatus) {
       const token = getAppToken();
       if (!token) return;
