@@ -543,17 +543,68 @@
         </form>
       </div>
     </div>
-
-    <!-- ===================================== -->
-    <!-- HALAMAN 4: BANK IDEAS                 -->
+    
+  <!-- ===================================== -->
+    <!-- HALAMAN 4: WORK OFFICE (TO-DO & IDEAS)-->
     <!-- ===================================== -->
     <div id="view-ideas" class="view">
       <button type="button" class="btn-back" onclick="openView('home')">← Kembali ke Menu</button>
-      <div class="card">
-        <h2><span>💡</span> Bank Ideas</h2>
-        <p class="item-meta" style="margin-top:0;">Modul siap dipakai—tambahkan tab <strong>Ideas</strong> di Google Sheet &amp; routing di <code>Kode.gs</code> untuk menyimpan otomatis.</p>
 
-        <form id="ideaForm">
+      <!-- PAPAN 1: TO-DO LIST & DEADLINE PEKERJAAN -->
+      <div class="card">
+        <h2><span>📋</span> Work Office — Papan To-Do &amp; Deadline</h2>
+        <form id="workTaskForm" style="margin-bottom:16px;">
+          <label for="wtJudul">Nama Pekerjaan</label>
+          <input type="text" id="wtJudul" required placeholder="Contoh: Esai klien A / Desain poster X" />
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+            <div>
+              <label for="wtKategori">Kategori</label>
+              <select id="wtKategori">
+                <option value="Menulis">✍️ Menulis</option>
+                <option value="Gambar/Desain">🎨 Gambar / Desain</option>
+                <option value="Konten">🎬 Buat Konten</option>
+                <option value="Lainnya">📌 Lainnya</option>
+              </select>
+            </div>
+            <div>
+              <label for="wtDeadline">Deadline</label>
+              <input type="date" id="wtDeadline" required />
+            </div>
+          </div>
+
+          <label for="wtKeterangan">Catatan / Brief / Klien (Opsional)</label>
+          <input type="text" id="wtKeterangan" placeholder="Contoh: Revisi max 2x, kirim via Drive" />
+
+          <button type="submit" class="btn-primary">+ Tambah ke Papan To-Do</button>
+        </form>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0; font-size:1rem;">Daftar Pekerjaan</h3>
+          <button type="button" class="btn-reset" style="color:var(--text); border-color:var(--border);" onclick="loadWorkOffice()">Muat Ulang</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="idea-table">
+            <thead>
+              <tr>
+                <th>Pekerjaan</th>
+                <th>Kategori</th>
+                <th>Deadline</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="workTaskTableBody">
+              <tr><td colspan="4" class="item-meta">Memuat papan pekerjaan...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PAPAN 2: BANK IDEAS (FORM + DAFTAR) -->
+      <div class="card">
+        <h2><span>💡</span> Papan Bank Ideas</h2>
+        <form id="ideaForm" style="margin-bottom:16px;">
           <label for="ideaTitle">Judul Ide</label>
           <input type="text" id="ideaTitle" required placeholder="Contoh: Alat monitoring kualitas air kolam" />
 
@@ -570,10 +621,9 @@
 
           <button type="submit" class="btn-primary">Simpan Ide</button>
         </form>
-        
-        <div class="card">
+
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h2 style="margin:0;"><span>📋</span> Daftar Semua Ide</h2>
+          <h3 style="margin:0; font-size:1rem;">Daftar Semua Ide</h3>
           <button type="button" class="btn-reset" style="color:var(--text); border-color:var(--border);" onclick="loadIdeas()">Muat Ulang</button>
         </div>
         <div class="table-wrap">
@@ -592,9 +642,8 @@
           </table>
         </div>
       </div>
-      </div>
     </div>
-
+    
    <!-- ===================================== -->
     <!-- HALAMAN 5: 1% BETTER HABIT TRACKER    -->
     <!-- ===================================== -->
@@ -714,7 +763,7 @@
     if (target) target.classList.add("active");
     headerSub.textContent = viewTitles[name] || viewTitles.home;
     if (name === "competition") loadData();
-    if (name === "ideas") loadIdeas();
+    if (name === "ideas") loadWorkOffice();
     if (name === "habit") loadHabitMonth();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -1429,6 +1478,121 @@
         if (json.status === "ok") {
           document.getElementById("gelitikTeks").value = "";
           loadHabitMonth();
+        } else alert("Gagal: " + json.pesan);
+      } catch (err) { alert("Error: " + err.message); }
+    });
+
+    // =====================================
+    // WORK OFFICE (TO-DO LIST + BANK IDEAS)
+    // =====================================
+    function loadWorkOffice() {
+      loadWorkTasks();
+      loadIdeas();
+    }
+
+    async function loadWorkTasks() {
+      const token = getAppToken();
+      const tbody = document.getElementById("workTaskTableBody");
+      if (!token) {
+        tbody.innerHTML = `<tr><td colspan="4">Password belum diisi.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = `<tr><td colspan="4" class="item-meta">Memuat papan pekerjaan...</td></tr>`;
+      try {
+        const res = await fetch(
+          SCRIPT_URL + "?token=" + encodeURIComponent(token) + "&sheet=Work_Tasks&t=" + Date.now(),
+          { cache: "no-store" }
+        );
+        const rows = await res.json();
+
+        if (!Array.isArray(rows) || rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="item-meta">Papan To-Do masih kosong. Tambah pekerjaan baru di atas!</td></tr>`;
+          return;
+        }
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        tbody.innerHTML = rows.map(item => {
+          const isDone = String(item["Status"] || "").trim().toLowerCase() === "selesai";
+          const nextStatus = isDone ? "Belum" : "Selesai";
+          const btnClass = isDone ? "btn-done" : "btn-undone";
+          const label = isDone ? "✓ Selesai" : "○ Belum";
+
+          // Hitung sisa hari deadline
+          let dlText = item["Deadline"] || "-";
+          let dlStyle = "color:var(--muted);";
+          if (item["Deadline"]) {
+            const dlDate = new Date(item["Deadline"]);
+            dlDate.setHours(0, 0, 0, 0);
+            const diffDays = Math.round((dlDate - today) / (1000 * 60 * 60 * 24));
+            if (!isDone) {
+              if (diffDays < 0) { dlText = `${item["Deadline"]}<br><strong style="color:#b91c1c;">Telat ${Math.abs(diffDays)} hari</strong>`; }
+              else if (diffDays === 0) { dlText = `${item["Deadline"]}<br><strong style="color:#d97706;">Hari ini!</strong>`; }
+              else if (diffDays <= 3) { dlText = `${item["Deadline"]}<br><strong style="color:#d97706;">H-${diffDays}</strong>`; }
+              else { dlText = `${item["Deadline"]}<br><span style="color:#16a34a;">H-${diffDays}</span>`; }
+            }
+          }
+
+          return `
+            <tr style="${isDone ? 'opacity:0.65;' : ''}">
+              <td>
+                <strong>${item["Judul"] || "-"}</strong>
+                <div class="item-meta">${item["Keterangan"] || ""}</div>
+              </td>
+              <td><span class="badge">${item["Kategori"] || "Lainnya"}</span></td>
+              <td style="font-size:0.8rem;${dlStyle}">${dlText}</td>
+              <td>
+                <button type="button" class="btn-status ${btnClass}" onclick="toggleWorkTask(${item._row}, '${nextStatus}')">${label}</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:#b91c1c;">Gagal memuat: ${err.message}</td></tr>`;
+      }
+    }
+
+    async function toggleWorkTask(row, status) {
+      const token = getAppToken();
+      if (!token) return;
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ token, action: "toggle_work_task", row, status })
+        });
+        const json = await res.json();
+        if (json.status === "ok") loadWorkTasks();
+        else alert("Gagal: " + json.pesan);
+      } catch (err) { alert("Error: " + err.message); }
+    }
+
+    document.getElementById("workTaskForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const token = getAppToken();
+      if (!token) return alert("Password belum diisi.");
+
+      const payload = {
+        token,
+        action: "save_work_task",
+        judul: document.getElementById("wtJudul").value.trim(),
+        kategori: document.getElementById("wtKategori").value,
+        deadline: document.getElementById("wtDeadline").value,
+        keterangan: document.getElementById("wtKeterangan").value.trim()
+      };
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          document.getElementById("workTaskForm").reset();
+          loadWorkTasks();
         } else alert("Gagal: " + json.pesan);
       } catch (err) { alert("Error: " + err.message); }
     });
