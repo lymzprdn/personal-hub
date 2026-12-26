@@ -11,6 +11,26 @@
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
+    .table-wrap { overflow-x: auto; margin-top: 8px; }
+    .idea-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .idea-table th, .idea-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    
+    .idea-table th { background: #f1f5f9; font-weight: 700; white-space: nowrap; }
+    .btn-status {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: none;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-done { background: #dcfce7; color: #15803d; }
+    .btn-undone { background: #fef3c7; color: #b45309; }
     :root {
       --bg: #f8fafc;
       --card: #ffffff;
@@ -524,6 +544,28 @@
 
           <button type="submit" class="btn-primary">Simpan Ide</button>
         </form>
+        
+        <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h2 style="margin:0;"><span>📋</span> Daftar Semua Ide</h2>
+          <button type="button" class="btn-reset" style="color:var(--text); border-color:var(--border);" onclick="loadIdeas()">Muat Ulang</button>
+        </div>
+        <div class="table-wrap">
+          <table class="idea-table">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Judul &amp; Deskripsi</th>
+                <th>Kategori</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="ideaTableBody">
+              <tr><td colspan="4" class="item-meta">Memuat daftar ide...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
       </div>
     </div>
 
@@ -576,14 +618,15 @@
       habit: "1% Better • Daily Tracker & Monthly Evaluator"
     };
 
-    function openView(name) {
-      document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
-      const target = document.getElementById("view-" + name);
-      if (target) target.classList.add("active");
-      headerSub.textContent = viewTitles[name] || viewTitles.home;
-      if (name === "competition") loadData();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+  function openView(name) {
+    document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
+    const target = document.getElementById("view-" + name);
+    if (target) target.classList.add("active");
+    headerSub.textContent = viewTitles[name] || viewTitles.home;
+    if (name === "competition") loadData();
+    if (name === "ideas") loadIdeas();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
     function kirimTemplateHabit(teks) {
       document.getElementById("habitLog").value = teks;
@@ -604,10 +647,100 @@
       e.preventDefault();
       alert("Siap! Nanti setelah tab 'Money' & routing Kode.gs kita tambahkan, transaksi ini langsung masuk Google Sheet.");
     });
-    document.getElementById("ideaForm").addEventListener("submit", (e) => {
+    document.getElementById("ideaForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      alert("Siap! Nanti setelah tab 'Ideas' & routing Kode.gs kita tambahkan, ide ini langsung masuk Google Sheet.");
+      const token = getAppToken();
+      if (!token) return alert("Password belum diisi.");
+
+      const payload = {
+        token: token,
+        action: "save_idea",
+        judul: document.getElementById("ideaTitle").value.trim(),
+        kategori: document.getElementById("ideaCat").value,
+        deskripsi: document.getElementById("ideaDesc").value.trim()
+      };
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          document.getElementById("ideaForm").reset();
+          loadIdeas();
+        } else {
+          alert("Gagal: " + (json.pesan || "Error"));
+        }
+      } catch (err) {
+        alert("Error jaringan: " + err.message);
+      }
     });
+
+    async function loadIdeas() {
+      const token = getAppToken();
+      const tbody = document.getElementById("ideaTableBody");
+      if (!token) {
+        tbody.innerHTML = `<tr><td colspan="4">Password belum diisi.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = `<tr><td colspan="4" class="item-meta">Memuat daftar ide...</td></tr>`;
+      try {
+        const res = await fetch(SCRIPT_URL + "?token=" + encodeURIComponent(token) + "&sheet=Ideas");
+        const rows = await res.json();
+
+        if (!Array.isArray(rows) || rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="item-meta">Belum ada ide tersimpan.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows.map((item, idx) => {
+          const isDone = item["Status"] === "Done";
+          const nextStatus = isDone ? "Undone" : "Done";
+          const btnClass = isDone ? "btn-done" : "btn-undone";
+          const label = isDone ? "✓ Done" : "○ Undone";
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>
+                <strong>${item["Judul Ide"] || "-"}</strong>
+                <div class="item-meta">${item["Deskripsi"] || ""}</div>
+              </td>
+              <td><span class="badge">${item["Kategori"] || "Lainnya"}</span></td>
+              <td>
+                <button type="button" class="btn-status ${btnClass}" onclick="toggleIdea(${item._row}, '${nextStatus}')">${label}</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:#b91c1c;">Gagal memuat: ${err.message}</td></tr>`;
+      }
+    }
+
+    async function toggleIdea(rowNum, newStatus) {
+      const token = getAppToken();
+      if (!token) return;
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token: token,
+            action: "toggle_idea",
+            row: rowNum,
+            status: newStatus
+          })
+        });
+        const json = await res.json();
+        if (json.status === "ok") loadIdeas();
+        else alert("Gagal: " + (json.pesan || "Error"));
+      } catch (err) {
+        alert("Error jaringan: " + err.message);
+      }
+    }
 
     // 1. MANAJEMEN PASSWORD
     function getAppToken() {
