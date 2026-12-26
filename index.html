@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Hub — Essay & Competition Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+      --danger: #b91c1c;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      margin: 0;
+      padding: 20px 14px 48px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 10px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      margin: 0;
+    }
+
+    header p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-ghost:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin: 0 0 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin: 12px 0 6px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea,
+    input[type="file"] {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 16px;
+      padding: 13px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    #canvasPreview {
+      display: none;
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      margin-top: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a08;
+    }
+
+    #qrResult {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    #statusMsg {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .list-item {
+      border-top: 1px solid var(--border);
+      padding: 12px 0;
+    }
+
+    .list-item:first-child { border-top: none; padding-top: 0; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: #dbeafe;
+      color: #1e40af;
+      margin-right: 6px;
+    }
+
+    .item-title {
+      font-weight: 600;
+      font-size: 0.96rem;
+      margin: 4px 0;
+    }
+
+    .item-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .item-meta a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Personal Hub</h1>
+        <p>Upload poster → Scan QR &amp; AI Auto-Fill → Google Sheet &amp; Calendar</p>
+      </div>
+      <button type="button" class="btn-ghost" onclick="resetToken()">Reset Password</button>
+    </header>
+
+    <!-- CARD 1: INPUT FORM -->
+    <div class="card">
+      <h2>Tambah Kegiatan / Lomba</h2>
+
+      <label for="imageInput">Upload Poster (Otomatis Baca QR &amp; Teks AI)</label>
+      <input type="file" id="imageInput" accept="image/*" />
+      <canvas id="canvasPreview"></canvas>
+      <div id="qrResult"></div>
+
+      <form id="hubForm">
+        <label for="modul">Modul</label>
+        <select id="modul">
+          <option value="Lomba">Lomba / Essay / Kompetisi</option>
+          <option value="Belajar">Belajar / Course / Seminar</option>
+          <option value="Ide">Ide / Catatan Proyek</option>
+        </select>
+
+        <label for="judul">Judul Kegiatan *</label>
+        <input type="text" id="judul" required placeholder="Otomatis terisi oleh AI atau ketik manual" />
+
+        <label for="deadline">Deadline (YYYY-MM-DD)</label>
+        <input type="date" id="deadline" />
+
+        <label for="link">Link QR / Guidebook</label>
+        <textarea id="link" placeholder="Otomatis terisi dari QR code poster"></textarea>
+
+        <label for="catatan">Catatan Singkat</label>
+        <textarea id="catatan" placeholder="Biaya, kategori, subtema, atau ringkasan penting"></textarea>
+
+        <button type="submit" id="submitBtn" class="btn-primary">Simpan ke Sheet &amp; Calendar</button>
+        <div id="statusMsg"></div>
+      </form>
+    </div>
+
+    <!-- CARD 2: DAFTAR DATA -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;">Daftar Tersimpan</h2>
+        <button type="button" class="btn-ghost" onclick="loadData()">Muat Ulang</button>
+      </div>
+      <div id="dataList" class="item-meta">Klik "Muat Ulang" atau tunggu data dimuat...</div>
+    </div>
+  </div>
+
+  <script>
+    // =====================================================
+    // GANTI URL DI BAWAH DENGAN URL WEB APP (/exec) KAMU
+    // =====================================================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6MO2K6yu6Z930Anb8cUpzfBTZWRIcG8kKXy0a3hCYT4j90WG89goS7dbM9P32k6PM8A/exec";
+
+    const imageInput = document.getElementById("imageInput");
+    const canvas = document.getElementById("canvasPreview");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const qrResult = document.getElementById("qrResult");
+    const linkInput = document.getElementById("link");
+    const hubForm = document.getElementById("hubForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusMsg = document.getElementById("statusMsg");
+    const dataList = document.getElementById("dataList");
+
+    // -----------------------------------------------------
+    // 1. MANAJEMEN PASSWORD (DISIMPAN DI BROWSER PERANGKAT)
+    // -----------------------------------------------------
+    function getAppToken() {
+      let token = localStorage.getItem("hub_token");
+      if (!token) {
+        token = prompt("Masukkan Password Personal Hub (hanya 1x di perangkat ini):");
+        if (token && token.trim() !== "") {
+          token = token.trim();
+          localStorage.setItem("hub_token", token);
+        }
+      }
+      return token || "";
+    }
+
+    function resetToken() {
+      localStorage.removeItem("hub_token");
+      alert("Password di perangkat ini telah dihapus. Halaman akan dimuat ulang.");
+      location.reload();
+    }
+
+    // -----------------------------------------------------
+    // 2. MULTI-QR SCANNER (BARCODE DETECTOR + JSQR FALLBACK)
+    // -----------------------------------------------------
+    async function smartScanQR(sourceCanvas, sourceCtx) {
+      const results = new Set();
+
+      // Strategi A: BarcodeDetector bawaan browser (cepat & akurat untuk banyak QR)
+      if ("BarcodeDetector" in window) {
+        try {
+          const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          const barcodes = await detector.detect(sourceCanvas);
+          for (const b of barcodes) {
+            if (b.rawValue) results.add(b.rawValue.trim());
+          }
+        } catch (err) {
+          console.warn("BarcodeDetector dilewati:", err);
+        }
+      }
+
+      // Strategi B: jsQR seluruh gambar
+      const runJsQR = (targetCanvas, targetCtx) => {
+        const w = targetCanvas.width;
+        const h = targetCanvas.height;
+        const imageData = targetCtx.getImageData(0, 0, w, h);
+        const code = jsQR(imageData.data, w, h, { inversionAttempts: "attemptBoth" });
+        if (code && code.data) results.add(code.data.trim());
+      };
+
+      runJsQR(sourceCanvas, sourceCtx);
+
+      // Strategi C: Zoom per kuadran + high-contrast jika QR kecil/sulit terbaca
+      if (results.size === 0) {
+        const w = sourceCanvas.width;
+        const h = sourceCanvas.height;
+        const quadrants = [
+          [0, 0, w / 2, h / 2],
+          [w / 2, 0, w / 2, h / 2],
+          [0, h / 2, w / 2, h / 2],
+          [w / 2, h / 2, w / 2, h / 2]
+        ];
+
+        const tempCanvas = document.createElement("canvas");
+        const tempCtx = tempCanvas.getContext("2d", { willReadFrequently: true });
+
+        for (const [qx, qy, qw, qh] of quadrants) {
+          tempCanvas.width = qw * 2;
+          tempCanvas.height = qh * 2;
+          tempCtx.filter = "contrast(160%) grayscale(100%)";
+          tempCtx.drawImage(sourceCanvas, qx, qy, qw, qh, 0, 0, qw * 2, qh * 2);
+          tempCtx.filter = "none";
+          runJsQR(tempCanvas, tempCtx);
+        }
+      }
+
+      return Array.from(results);
+    }
+
+    // -----------------------------------------------------
+    // 3. UPLOAD POSTER -> SCAN QR & EKSTRAKSI GEMINI AI
+    // -----------------------------------------------------
+    imageInput.addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const token = getAppToken();
+      if (!token) {
+        qrResult.style.display = "block";
+        qrResult.innerHTML = "<span style='color:#b91c1c;'>Password belum diisi. Upload dibatalkan.</span>";
+        return;
+      }
+
+      qrResult.style.display = "block";
+      qrResult.textContent = "Memindai QR code & membaca teks poster dengan AI...";
+      linkInput.value = "";
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        const base64Data = dataUrl.split(",")[1];
+        const img = new Image();
+
+        img.onload = async () => {
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+          canvas.style.display = "block";
+
+          const [foundCodes, aiRes] = await Promise.all([
+            smartScanQR(canvas, ctx),
+            fetch(SCRIPT_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({
+                token: token,
+                action: "extract",
+                mime_type: file.type || "image/jpeg",
+                image_base64: base64Data
+              })
+            }).then((r) => r.json()).catch((err) => ({ status: "error", pesan: err.message }))
+          ]);
+
+          let infoHtml = "";
+          if (foundCodes.length === 0) {
+            infoHtml += "QR: belum terbaca. ";
+          } else {
+            infoHtml += `<strong>Ditemukan ${foundCodes.length} QR code:</strong><br>` +
+              foundCodes.map((c, i) => `QR ${i + 1}: ${c}`).join("<br>");
+            linkInput.value = foundCodes.join("\n");
+          }
+
+          if (aiRes.status === "ok" && aiRes.data) {
+            if (aiRes.data.judul) document.getElementById("judul").value = aiRes.data.judul;
+            if (aiRes.data.deadline) document.getElementById("deadline").value = aiRes.data.deadline;
+            if (aiRes.data.catatan) document.getElementById("catatan").value = aiRes.data.catatan;
+            infoHtml += "<br><span style='color:#15803d;font-weight:600;'>✓ Form terisi otomatis oleh Gemini AI! Cek sebentar lalu klik Simpan.</span>";
+          } else {
+            infoHtml += `<br><span style='color:#b91c1c;'>AI gagal membaca: ${aiRes.pesan || "Error tidak diketahui"}</span>`;
+          }
+
+          qrResult.innerHTML = infoHtml;
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // -----------------------------------------------------
+    // 4. SIMPAN DATA KE GOOGLE SHEET & CALENDAR
+    // -----------------------------------------------------
+    hubForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const token = getAppToken();
+      if (!token) {
+        statusMsg.style.color = "#b91c1c";
+        statusMsg.textContent = "Password belum diisi.";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      statusMsg.style.color = "#2563eb";
+      statusMsg.textContent = "Menyimpan ke Google Sheet & Calendar...";
+
+      const payload = {
+        token: token,
+        modul: document.getElementById("modul").value,
+        judul: document.getElementById("judul").value.trim(),
+        deadline: document.getElementById("deadline").value,
+        link: linkInput.value.trim(),
+        catatan: document.getElementById("catatan").value.trim()
+      };
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+
+        if (json.status === "berhasil") {
+          statusMsg.style.color = "#15803d";
+          statusMsg.textContent = "✓ " + json.pesan;
+          hubForm.reset();
+          canvas.style.display = "none";
+          qrResult.style.display = "none";
+          loadData();
+        } else {
+          statusMsg.style.color = "#b91c1c";
+          statusMsg.textContent = "Gagal: " + (json.pesan || "Terjadi kesalahan");
+        }
+      } catch (err) {
+        statusMsg.style.color = "#b91c1c";
+        statusMsg.textContent = "Error jaringan: " + err.message;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // -----------------------------------------------------
+    // 5. AMBIL & TAMPILKAN DATA DARI GOOGLE SHEET
+    // -----------------------------------------------------
+    async function loadData() {
+      const token = getAppToken();
+      if (!token) {
+        dataList.textContent = "Password belum diisi.";
+        return;
+      }
+
+      dataList.textContent = "Memuat data...";
+      try {
+        const res = await fetch(SCRIPT_URL + "?token=" + encodeURIComponent(token));
+        const rows = await res.json();
+
+        if (rows.status === "error") {
+          dataList.innerHTML = `<span style="color:#b91c1c;">${rows.pesan}</span>`;
+          return;
+        }
+
+        if (!Array.isArray(rows) || rows.length === 0) {
+          dataList.textContent = "Belum ada data tersimpan.";
+          return;
+        }
+
+        dataList.innerHTML = rows.slice().reverse().map((item) => {
+          const tgl = item["Deadline"] ? String(item["Deadline"]).split("T")[0] : "-";
+          const rawLink = item["Link QR / Guidebook"] || "";
+          const linkHtml = rawLink && rawLink !== "-"
+            ? rawLink.split("\n").map((l) =>
+                l.startsWith("http") ? `<a href="${l}" target="_blank" rel="noopener">${l}</a>` : l
+              ).join(" | ")
+            : "-";
+
+          return `
+            <div class="list-item">
+              <div>
+                <span class="badge">${item["Modul"] || "Lomba"}</span>
+                <span class="item-meta">Deadline: <strong>${tgl}</strong></span>
+              </div>
+              <div class="item-title">${item["Judul Kegiatan"] || "(Tanpa judul)"}</div>
+              <div class="item-meta">Link: ${linkHtml}</div>
+              <div class="item-meta">${item["Catatan"] || ""}</div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        dataList.innerHTML = `<span style="color:#b91c1c;">Gagal memuat data: ${err.message}</span>`;
+      }
+    }
+
+    // Muat data otomatis saat halaman dibuka
+    loadData();
+  </script>
+</body>
+</html>
