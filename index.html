@@ -3,15 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Personal Hub — Essay & Competition Tracker</title>
+  <title>Personal Hub</title>
+  
+  <!-- Ikon & Manifest untuk Samsung Galaxy Tab S9 FE -->
+  <link rel="icon" type="image/png" href="https://img.icons8.com/fluency/192/starred-bookmark.png" />
+  <link rel="apple-touch-icon" href="https://img.icons8.com/fluency/192/starred-bookmark.png" />
+  <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Personal%20Hub%22,%22short_name%22:%22Personal%20Hub%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%231e293b%22,%22theme_color%22:%22%232563eb%22,%22icons%22:[{%22src%22:%22https://img.icons8.com/fluency/192/starred-bookmark.png%22,%22sizes%22:%22192x192%22,%22type%22:%22image/png%22,%22purpose%22:%22any%20maskable%22},{%22src%22:%22https://img.icons8.com/fluency/512/starred-bookmark.png%22,%22sizes%22:%22512x512%22,%22type%22:%22image/png%22}]}" />
+
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
-      --bg: #f4f6fb;
+      --bg: #f8fafc;
       --card: #ffffff;
       --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --text: #1e293b;
+      --primary-dark: #1d4ed8;
+      --accent: #7c3aed;
+      --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
       --success: #15803d;
@@ -22,63 +29,77 @@
 
     body {
       margin: 0;
-      padding: 20px 14px 48px;
+      padding: 16px 12px 60px;
       background: var(--bg);
       color: var(--text);
     }
 
     .container {
-      max-width: 720px;
+      max-width: 760px;
       margin: 0 auto;
     }
 
+    /* HEADER */
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 18px;
-      gap: 10px;
+      background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+      padding: 18px 20px;
+      border-radius: 16px;
+      color: #fff;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
     }
 
     header h1 {
-      font-size: 1.35rem;
+      font-size: 1.4rem;
       margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1 span {
+      font-size: 1.6rem;
     }
 
     header p {
       margin: 4px 0 0;
       font-size: 0.85rem;
-      color: var(--muted);
+      opacity: 0.9;
     }
 
-    .btn-ghost {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 7px 12px;
+    .btn-reset {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #fff;
+      padding: 6px 12px;
       border-radius: 8px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       cursor: pointer;
-      white-space: nowrap;
     }
 
-    .btn-ghost:hover {
-      background: #e2e8f0;
-      color: var(--text);
+    .btn-reset:hover {
+      background: rgba(255, 255, 255, 0.25);
     }
 
+    /* CARD */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 18px;
       margin-bottom: 16px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
 
     .card h2 {
       font-size: 1.05rem;
-      margin: 0 0 12px;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     label {
@@ -104,34 +125,33 @@
 
     textarea {
       resize: vertical;
-      min-height: 76px;
+      min-height: 72px;
     }
 
     .btn-primary {
       width: 100%;
       margin-top: 16px;
-      padding: 13px;
+      padding: 12px;
       background: var(--primary);
       color: #fff;
       border: none;
       border-radius: 10px;
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:hover { background: var(--primary-dark); }
     .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
 
     #canvasPreview {
       display: none;
       width: 100%;
-      max-height: 360px;
+      max-height: 320px;
       object-fit: contain;
       margin-top: 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #0f172a08;
     }
 
     #qrResult {
@@ -143,16 +163,84 @@
       border: 1px solid #bfdbfe;
       font-size: 0.88rem;
       line-height: 1.5;
-      word-break: break-word;
     }
 
     #statusMsg {
-      margin-top: 12px;
+      margin-top: 10px;
       font-size: 0.9rem;
       font-weight: 600;
       text-align: center;
     }
 
+    /* CHATBOT BOX */
+    .chat-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      height: 280px;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      font-size: 0.88rem;
+    }
+
+    .msg {
+      margin-bottom: 8px;
+      max-width: 85%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      line-height: 1.45;
+    }
+
+    .msg.user {
+      background: var(--primary);
+      color: #fff;
+      margin-left: auto;
+      border-bottom-right-radius: 2px;
+    }
+
+    .msg.ai {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text);
+      margin-right: auto;
+      border-bottom-left-radius: 2px;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      padding: 8px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+      border-bottom-left-radius: 12px;
+      border-bottom-right-radius: 12px;
+    }
+
+    .chat-input-row input {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+
+    .btn-chat {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* LIST DATA */
     .list-item {
       border-top: 1px solid var(--border);
       padding: 12px 0;
@@ -173,15 +261,14 @@
 
     .item-title {
       font-weight: 600;
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       margin: 4px 0;
     }
 
     .item-meta {
       font-size: 0.82rem;
       color: var(--muted);
-      line-height: 1.45;
-      word-break: break-word;
+      line-height: 1.4;
     }
 
     .item-meta a {
@@ -194,17 +281,31 @@
   <div class="container">
     <header>
       <div>
-        <h1>Personal Hub</h1>
-        <p>Upload poster → Scan QR &amp; AI Auto-Fill → Google Sheet &amp; Calendar</p>
+        <h1><span>⭐</span> Personal Hub</h1>
+        <p>Upload poster → Auto-Fill → Google Sheet &amp; Calendar</p>
       </div>
-      <button type="button" class="btn-ghost" onclick="resetToken()">Reset Password</button>
+      <button type="button" class="btn-reset" onclick="resetToken()">Reset Password</button>
     </header>
 
-    <!-- CARD 1: INPUT FORM -->
+    <!-- CHATBOT AI -->
     <div class="card">
-      <h2>Tambah Kegiatan / Lomba</h2>
+      <h2><span>🤖</span> Asisten AI (Tanya Database Lomba)</h2>
+      <div class="chat-box">
+        <div class="chat-messages" id="chatMsgs">
+          <div class="msg ai">Halo Zaky! Ada yang bisa kubantu tentang lomba atau deadline di database hari ini?</div>
+        </div>
+        <form id="chatForm" class="chat-input-row">
+          <input type="text" id="chatInput" placeholder="Tanya deadline terdekat, ringkasan, dll..." required />
+          <button type="submit" class="btn-chat">Kirim</button>
+        </form>
+      </div>
+    </div>
 
-      <label for="imageInput">Upload Poster (Otomatis Baca QR &amp; Teks AI)</label>
+    <!-- INPUT FORM -->
+    <div class="card">
+      <h2><span>📝</span> Tambah Kegiatan / Lomba</h2>
+
+      <label for="imageInput">Upload Poster (Auto Scan QR &amp; Teks AI)</label>
       <input type="file" id="imageInput" accept="image/*" />
       <canvas id="canvasPreview"></canvas>
       <div id="qrResult"></div>
@@ -234,13 +335,13 @@
       </form>
     </div>
 
-    <!-- CARD 2: DAFTAR DATA -->
+    <!-- DAFTAR DATA -->
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h2 style="margin:0;">Daftar Tersimpan</h2>
-        <button type="button" class="btn-ghost" onclick="loadData()">Muat Ulang</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0;"><span>📅</span> Daftar Tersimpan</h2>
+        <button type="button" class="btn-reset" style="color:var(--text); border-color:var(--border);" onclick="loadData()">Muat Ulang</button>
       </div>
-      <div id="dataList" class="item-meta">Klik "Muat Ulang" atau tunggu data dimuat...</div>
+      <div id="dataList" class="item-meta">Memuat data...</div>
     </div>
   </div>
 
@@ -259,10 +360,11 @@
     const submitBtn = document.getElementById("submitBtn");
     const statusMsg = document.getElementById("statusMsg");
     const dataList = document.getElementById("dataList");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const chatMsgs = document.getElementById("chatMsgs");
 
-    // -----------------------------------------------------
-    // 1. MANAJEMEN PASSWORD (DISIMPAN DI BROWSER PERANGKAT)
-    // -----------------------------------------------------
+    // 1. MANAJEMEN PASSWORD
     function getAppToken() {
       let token = localStorage.getItem("hub_token");
       if (!token) {
@@ -281,13 +383,10 @@
       location.reload();
     }
 
-    // -----------------------------------------------------
-    // 2. MULTI-QR SCANNER (BARCODE DETECTOR + JSQR FALLBACK)
-    // -----------------------------------------------------
+    // 2. MULTI-QR SCANNER
     async function smartScanQR(sourceCanvas, sourceCtx) {
       const results = new Set();
 
-      // Strategi A: BarcodeDetector bawaan browser (cepat & akurat untuk banyak QR)
       if ("BarcodeDetector" in window) {
         try {
           const detector = new BarcodeDetector({ formats: ["qr_code"] });
@@ -300,7 +399,6 @@
         }
       }
 
-      // Strategi B: jsQR seluruh gambar
       const runJsQR = (targetCanvas, targetCtx) => {
         const w = targetCanvas.width;
         const h = targetCanvas.height;
@@ -311,7 +409,6 @@
 
       runJsQR(sourceCanvas, sourceCtx);
 
-      // Strategi C: Zoom per kuadran + high-contrast jika QR kecil/sulit terbaca
       if (results.size === 0) {
         const w = sourceCanvas.width;
         const h = sourceCanvas.height;
@@ -338,9 +435,7 @@
       return Array.from(results);
     }
 
-    // -----------------------------------------------------
-    // 3. UPLOAD POSTER -> SCAN QR & EKSTRAKSI GEMINI AI
-    // -----------------------------------------------------
+    // 3. UPLOAD POSTER -> SCAN QR & AI
     imageInput.addEventListener("change", (event) => {
       const file = event.target.files[0];
       if (!file) return;
@@ -407,9 +502,55 @@
       reader.readAsDataURL(file);
     });
 
-    // -----------------------------------------------------
-    // 4. SIMPAN DATA KE GOOGLE SHEET & CALENDAR
-    // -----------------------------------------------------
+    // 4. CHATBOT AI
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msgText = chatInput.value.trim();
+      if (!msgText) return;
+
+      const token = getAppToken();
+      if (!token) return alert("Password belum diisi.");
+
+      chatInput.value = "";
+
+      // Append pesan user
+      const userDiv = document.createElement("div");
+      userDiv.className = "msg user";
+      userDiv.textContent = msgText;
+      chatMsgs.appendChild(userDiv);
+      chatMsgs.scrollTop = chatMsgs.scrollHeight;
+
+      // Append typing indicator
+      const typingDiv = document.createElement("div");
+      typingDiv.className = "msg ai";
+      typingDiv.textContent = "Sedang berpikir...";
+      chatMsgs.appendChild(typingDiv);
+      chatMsgs.scrollTop = chatMsgs.scrollHeight;
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token: token,
+            action: "chat",
+            message: msgText
+          })
+        });
+        const json = await res.json();
+
+        if (json.status === "ok") {
+          typingDiv.textContent = json.reply;
+        } else {
+          typingDiv.textContent = "Maaf, gagal memproses: " + (json.pesan || "Error");
+        }
+      } catch (err) {
+        typingDiv.textContent = "Error jaringan: " + err.message;
+      }
+      chatMsgs.scrollTop = chatMsgs.scrollHeight;
+    });
+
+    // 5. SIMPAN DATA
     hubForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const token = getAppToken();
@@ -459,9 +600,7 @@
       }
     });
 
-    // -----------------------------------------------------
-    // 5. AMBIL & TAMPILKAN DATA DARI GOOGLE SHEET
-    // -----------------------------------------------------
+    // 6. AMBIL & TAMPILKAN DATA
     async function loadData() {
       const token = getAppToken();
       if (!token) {
@@ -510,7 +649,7 @@
       }
     }
 
-    // Muat data otomatis saat halaman dibuka
+    // Muat data awal
     loadData();
   </script>
 </body>
