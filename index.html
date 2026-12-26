@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Personal Hub</title>
-  
+
   <!-- Ikon & Manifest untuk Samsung Galaxy Tab S9 FE -->
   <link rel="icon" type="image/jpeg" href="icon.jpeg" />
   <link rel="apple-touch-icon" href="icon.jpeg" />
@@ -345,9 +345,7 @@
   </div>
 
   <script>
-    // =====================================================
-    // GANTI URL DI BAWAH DENGAN URL WEB APP (/exec) KAMU
-    // =====================================================
+    // URL Web App (/exec) Apps Script
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6MO2K6yu6Z930Anb8cUpzfBTZWRIcG8kKXy0a3hCYT4j90WG89goS7dbM9P32k6PM8A/exec";
 
     const imageInput = document.getElementById("imageInput");
@@ -512,14 +510,12 @@
 
       chatInput.value = "";
 
-      // Append pesan user
       const userDiv = document.createElement("div");
       userDiv.className = "msg user";
       userDiv.textContent = msgText;
       chatMsgs.appendChild(userDiv);
       chatMsgs.scrollTop = chatMsgs.scrollHeight;
 
-      // Append typing indicator
       const typingDiv = document.createElement("div");
       typingDiv.className = "msg ai";
       typingDiv.textContent = "Sedang berpikir...";
@@ -599,7 +595,8 @@
       }
     });
 
-   async function loadData() {
+    // 6. MUAT DATA
+    async function loadData() {
       const token = getAppToken();
       if (!token) {
         dataList.textContent = "Password belum diisi.";
@@ -664,9 +661,7 @@
       }
     }
 
-    // Muat data awal
-    loadData();
-
+    // 7. TANDAI SELESAI
     async function tandaiSelesai(rowNum) {
       const token = getAppToken();
       if (!token) return;
@@ -692,6 +687,9 @@
         alert("Error jaringan: " + err.message);
       }
     }
+
+    // Muat data awal
+    loadData();
   </script>
 </body>
 </html>
