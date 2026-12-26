@@ -34,7 +34,7 @@
     }
 
     .container {
-      max-width: 760px;
+      max-width: 780px;
       margin: 0 auto;
     }
 
@@ -59,10 +59,6 @@
       gap: 10px;
     }
 
-    header h1 span {
-      font-size: 1.6rem;
-    }
-
     header p {
       margin: 4px 0 0;
       font-size: 0.85rem;
@@ -79,8 +75,71 @@
       cursor: pointer;
     }
 
-    .btn-reset:hover {
-      background: rgba(255, 255, 255, 0.25);
+    .btn-reset:hover { background: rgba(255, 255, 255, 0.25); }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-back:hover { background: #f1f5f9; }
+
+    /* VIEWS */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* MENU GRID 2x2 */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .menu-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 16px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .menu-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.1);
+    }
+
+    .menu-icon {
+      font-size: 1.9rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .menu-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .menu-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.35;
     }
 
     /* CARD */
@@ -109,6 +168,7 @@
     }
 
     input[type="text"],
+    input[type="number"],
     input[type="date"],
     select,
     textarea,
@@ -142,6 +202,28 @@
 
     .btn-primary:hover { background: var(--primary-dark); }
     .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .btn-chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-chip:hover {
+      background: #e2e8f0;
+    }
 
     #canvasPreview {
       display: none;
@@ -178,7 +260,7 @@
       background: #f8fafc;
       display: flex;
       flex-direction: column;
-      height: 280px;
+      height: 300px;
     }
 
     .chat-messages {
@@ -194,6 +276,7 @@
       padding: 9px 12px;
       border-radius: 12px;
       line-height: 1.45;
+      white-space: pre-wrap;
     }
 
     .msg.user {
@@ -281,71 +364,193 @@
     <header>
       <div>
         <h1><span>⭐</span> Personal Hub</h1>
-        <p>Upload poster → Auto-Fill → Google Sheet &amp; Calendar</p>
+        <p id="headerSub">Asisten AI &amp; Pusat Manajemen Pribadi</p>
       </div>
       <button type="button" class="btn-reset" onclick="resetToken()">Reset Password</button>
     </header>
 
-    <!-- CHATBOT AI -->
-    <div class="card">
-      <h2><span>🤖</span> Asisten AI (Tanya Database Lomba)</h2>
-      <div class="chat-box">
-        <div class="chat-messages" id="chatMsgs">
-          <div class="msg ai">Assalamu'alaikum Bos. Penampilan bos sangat baik hari ini! Ada yang bisa saya bantu bos?</div>
+    <!-- ===================================== -->
+    <!-- HALAMAN 1: BERANDA (CHATBOT + 4 MENU) -->
+    <!-- ===================================== -->
+    <div id="view-home" class="view active">
+      <div class="card">
+        <h2><span>🤖</span> Asisten AI</h2>
+        <div class="chat-box">
+          <div class="chat-messages" id="chatMsgs">
+            <div class="msg ai">Assalamu'alaikum Bos. Penampilan bos sangat baik hari ini! Ada yang bisa saya bantu?</div>
+          </div>
+          <form id="chatForm" class="chat-input-row">
+            <input type="text" id="chatInput" placeholder="Tanya deadline lomba, rekap, atau ide..." required />
+            <button type="submit" class="btn-chat">Kirim</button>
+          </form>
         </div>
-        <form id="chatForm" class="chat-input-row">
-          <input type="text" id="chatInput" placeholder="Tanya deadline terdekat, ringkasan, dll..." required />
-          <button type="submit" class="btn-chat">Kirim</button>
+      </div>
+
+      <div class="menu-grid">
+        <button type="button" class="menu-card" onclick="openView('money')">
+          <span class="menu-icon">💰</span>
+          <div class="menu-title">Money Tracking</div>
+          <div class="menu-desc">Catat pemasukan, pengeluaran, dan kategori harian.</div>
+        </button>
+
+        <button type="button" class="menu-card" onclick="openView('competition')">
+          <span class="menu-icon">🏆</span>
+          <div class="menu-title">Competition Tracking</div>
+          <div class="menu-desc">Upload poster, scan QR, auto-fill AI, &amp; pengingat deadline.</div>
+        </button>
+
+        <button type="button" class="menu-card" onclick="openView('ideas')">
+          <span class="menu-icon">💡</span>
+          <div class="menu-title">Bank Ideas</div>
+          <div class="menu-desc">Simpan ide proyek, konten, atau inovasi sebelum lupa.</div>
+        </button>
+
+        <button type="button" class="menu-card" onclick="openView('habit')">
+          <span class="menu-icon">📈</span>
+          <div class="menu-title">1% Better</div>
+          <div class="menu-desc">Daily tracker, lantai minimum, &amp; evaluasi bulanan.</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================== -->
+    <!-- HALAMAN 2: COMPETITION TRACKING       -->
+    <!-- ===================================== -->
+    <div id="view-competition" class="view">
+      <button type="button" class="btn-back" onclick="openView('home')">← Kembali ke Menu</button>
+
+      <div class="card">
+        <h2><span>🏆</span> Tambah Kegiatan / Lomba</h2>
+
+        <label for="imageInput">Upload Poster (Auto Scan QR &amp; Teks AI)</label>
+        <input type="file" id="imageInput" accept="image/*" />
+        <canvas id="canvasPreview"></canvas>
+        <div id="qrResult"></div>
+
+        <form id="hubForm">
+          <label for="modul">Modul</label>
+          <select id="modul">
+            <option value="Lomba">Lomba / Essay / Kompetisi</option>
+            <option value="Belajar">Belajar / Course / Seminar</option>
+            <option value="Ide">Ide / Catatan Proyek</option>
+          </select>
+
+          <label for="judul">Judul Kegiatan *</label>
+          <input type="text" id="judul" required placeholder="Otomatis terisi oleh AI atau ketik manual" />
+
+          <label for="deadline">Deadline (YYYY-MM-DD)</label>
+          <input type="date" id="deadline" />
+
+          <label for="link">Link QR / Guidebook</label>
+          <textarea id="link" placeholder="Otomatis terisi dari QR code poster"></textarea>
+
+          <label for="catatan">Catatan Singkat</label>
+          <textarea id="catatan" placeholder="Biaya, kategori, subtema, atau ringkasan penting"></textarea>
+
+          <button type="submit" id="submitBtn" class="btn-primary">Simpan ke Sheet &amp; Calendar</button>
+          <div id="statusMsg"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h2 style="margin:0;"><span>📅</span> Daftar Tersimpan</h2>
+          <button type="button" class="btn-reset" style="color:var(--text); border-color:var(--border);" onclick="loadData()">Muat Ulang</button>
+        </div>
+        <div id="dataList" class="item-meta">Memuat data...</div>
+      </div>
+    </div>
+
+    <!-- ===================================== -->
+    <!-- HALAMAN 3: MONEY TRACKING             -->
+    <!-- ===================================== -->
+    <div id="view-money" class="view">
+      <button type="button" class="btn-back" onclick="openView('home')">← Kembali ke Menu</button>
+      <div class="card">
+        <h2><span>💰</span> Money Tracking</h2>
+        <p class="item-meta" style="margin-top:0;">Modul siap dipakai—tambahkan tab <strong>Money</strong> di Google Sheet &amp; routing di <code>Kode.gs</code> untuk menyimpan otomatis.</p>
+
+        <form id="moneyForm">
+          <label for="moneyType">Tipe Transaksi</label>
+          <select id="moneyType">
+            <option value="Keluar">Pengeluaran</option>
+            <option value="Masuk">Pemasukan</option>
+          </select>
+
+          <label for="moneyAmount">Nominal (Rp)</label>
+          <input type="number" id="moneyAmount" required placeholder="Contoh: 15000" />
+
+          <label for="moneyCat">Kategori</label>
+          <select id="moneyCat">
+            <option value="Makan">Makan &amp; Minum</option>
+            <option value="Kos">Kos &amp; Kebutuhan</option>
+            <option value="Transport">Transportasi</option>
+            <option value="Akademik">Akademik / Lomba</option>
+            <option value="Pemasukan">Uang Masuk / Freelance</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+
+          <label for="moneyNote">Catatan</label>
+          <input type="text" id="moneyNote" placeholder="Contoh: Makan siang warung" />
+
+          <button type="submit" class="btn-primary">Catat Transaksi</button>
         </form>
       </div>
     </div>
 
-    <!-- INPUT FORM -->
-    <div class="card">
-      <h2><span>📝</span> Tambah Kegiatan / Lomba</h2>
+    <!-- ===================================== -->
+    <!-- HALAMAN 4: BANK IDEAS                 -->
+    <!-- ===================================== -->
+    <div id="view-ideas" class="view">
+      <button type="button" class="btn-back" onclick="openView('home')">← Kembali ke Menu</button>
+      <div class="card">
+        <h2><span>💡</span> Bank Ideas</h2>
+        <p class="item-meta" style="margin-top:0;">Modul siap dipakai—tambahkan tab <strong>Ideas</strong> di Google Sheet &amp; routing di <code>Kode.gs</code> untuk menyimpan otomatis.</p>
 
-      <label for="imageInput">Upload Poster (Auto Scan QR &amp; Teks AI)</label>
-      <input type="file" id="imageInput" accept="image/*" />
-      <canvas id="canvasPreview"></canvas>
-      <div id="qrResult"></div>
+        <form id="ideaForm">
+          <label for="ideaTitle">Judul Ide</label>
+          <input type="text" id="ideaTitle" required placeholder="Contoh: Alat monitoring kualitas air kolam" />
 
-      <form id="hubForm">
-        <label for="modul">Modul</label>
-        <select id="modul">
-          <option value="Lomba">Lomba / Essay / Kompetisi</option>
-          <option value="Belajar">Belajar / Course / Seminar</option>
-          <option value="Ide">Ide / Catatan Proyek</option>
-        </select>
+          <label for="ideaCat">Kategori</label>
+          <select id="ideaCat">
+            <option value="Proyek/IoT">Proyek / IoT / Teknik</option>
+            <option value="Konten">Konten / Tulisan</option>
+            <option value="Bisnis">Ide Bisnis / Produk</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
 
-        <label for="judul">Judul Kegiatan *</label>
-        <input type="text" id="judul" required placeholder="Otomatis terisi oleh AI atau ketik manual" />
+          <label for="ideaDesc">Deskripsi / Pengembangan</label>
+          <textarea id="ideaDesc" placeholder="Masalah yang diselesaikan, komponen, atau langkah awal"></textarea>
 
-        <label for="deadline">Deadline (YYYY-MM-DD)</label>
-        <input type="date" id="deadline" />
-
-        <label for="link">Link QR / Guidebook</label>
-        <textarea id="link" placeholder="Otomatis terisi dari QR code poster"></textarea>
-
-        <label for="catatan">Catatan Singkat</label>
-        <textarea id="catatan" placeholder="Biaya, kategori, subtema, atau ringkasan penting"></textarea>
-
-        <button type="submit" id="submitBtn" class="btn-primary">Simpan ke Sheet &amp; Calendar</button>
-        <div id="statusMsg"></div>
-      </form>
+          <button type="submit" class="btn-primary">Simpan Ide</button>
+        </form>
+      </div>
     </div>
 
-    <!-- DAFTAR DATA -->
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h2 style="margin:0;"><span>📅</span> Daftar Tersimpan</h2>
-        <button type="button" class="btn-reset" style="color:var(--text); border-color:var(--border);" onclick="loadData()">Muat Ulang</button>
+    <!-- ===================================== -->
+    <!-- HALAMAN 5: 1% BETTER HABIT TRACKER    -->
+    <!-- ===================================== -->
+    <div id="view-habit" class="view">
+      <button type="button" class="btn-back" onclick="openView('home')">← Kembali ke Menu</button>
+      <div class="card">
+        <h2><span>📈</span> 1% Better Daily Tracker</h2>
+        <p class="item-meta" style="margin-top:0;">Kirim laporan harian bebas, setup target bulan baru, atau minta rekap mingguan/bulanan. Sistem AI otomatis memakai aturan <strong>Minimum Viable Dose</strong> dan <em>jangan putus 2 kali berturut-turut</em>.</p>
+
+        <div class="btn-row">
+          <button type="button" class="btn-chip" onclick="kirimTemplateHabit('Setup Bulan Baru: ')">+ Setup Bulan</button>
+          <button type="button" class="btn-chip" onclick="kirimTemplateHabit('Rekap Mingguan')">Rekap Mingguan</button>
+          <button type="button" class="btn-chip" onclick="kirimTemplateHabit('Rekap Bulanan')">Rekap Bulanan</button>
+        </div>
+
+        <label for="habitLog">Laporan Harian</label>
+        <textarea id="habitLog" placeholder="Contoh: hari ini deep study 90 mnt, nulis 250 kata, tidur 6 jam, baca 12 hal, lari 0"></textarea>
+
+        <button type="button" class="btn-primary" onclick="kirimHabitKeChat()">Kirim ke Evaluator AI</button>
       </div>
-      <div id="dataList" class="item-meta">Memuat data...</div>
     </div>
   </div>
 
   <script>
-    // URL Web App (/exec) Apps Script
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6MO2K6yu6Z930Anb8cUpzfBTZWRIcG8kKXy0a3hCYT4j90WG89goS7dbM9P32k6PM8A/exec";
 
     const imageInput = document.getElementById("imageInput");
@@ -360,6 +565,49 @@
     const chatForm = document.getElementById("chatForm");
     const chatInput = document.getElementById("chatInput");
     const chatMsgs = document.getElementById("chatMsgs");
+    const headerSub = document.getElementById("headerSub");
+
+    // 0. NAVIGASI ANTAR MENU
+    const viewTitles = {
+      home: "Asisten AI & Pusat Manajemen Pribadi",
+      competition: "Competition Tracking • Poster → AI → Sheet & Calendar",
+      money: "Money Tracking • Catat Pemasukan & Pengeluaran",
+      ideas: "Bank Ideas • Gudang Ide & Catatan",
+      habit: "1% Better • Daily Tracker & Monthly Evaluator"
+    };
+
+    function openView(name) {
+      document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
+      const target = document.getElementById("view-" + name);
+      if (target) target.classList.add("active");
+      headerSub.textContent = viewTitles[name] || viewTitles.home;
+      if (name === "competition") loadData();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function kirimTemplateHabit(teks) {
+      document.getElementById("habitLog").value = teks;
+      document.getElementById("habitLog").focus();
+    }
+
+    function kirimHabitKeChat() {
+      const teks = document.getElementById("habitLog").value.trim();
+      if (!teks) return alert("Isi dulu laporan harian atau klik salah satu tombol di atas.");
+      openView("home");
+      chatInput.value = "[1% Better] " + teks;
+      chatForm.requestSubmit();
+      document.getElementById("habitLog").value = "";
+    }
+
+    // Form sementara Money & Ideas (sampai routing Kode.gs disambungkan)
+    document.getElementById("moneyForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      alert("Siap! Nanti setelah tab 'Money' & routing Kode.gs kita tambahkan, transaksi ini langsung masuk Google Sheet.");
+    });
+    document.getElementById("ideaForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      alert("Siap! Nanti setelah tab 'Ideas' & routing Kode.gs kita tambahkan, ide ini langsung masuk Google Sheet.");
+    });
 
     // 1. MANAJEMEN PASSWORD
     function getAppToken() {
@@ -545,7 +793,7 @@
       chatMsgs.scrollTop = chatMsgs.scrollHeight;
     });
 
-    // 5. SIMPAN DATA
+    // 5. SIMPAN DATA COMPETITION TRACKING
     hubForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const token = getAppToken();
@@ -687,9 +935,6 @@
         alert("Error jaringan: " + err.message);
       }
     }
-
-    // Muat data awal
-    loadData();
   </script>
 </body>
 </html>
