@@ -512,35 +512,99 @@
     <!-- ===================================== -->
     <div id="view-money" class="view">
       <button type="button" class="btn-back" onclick="openView('home')">← Kembali ke Menu</button>
+
+      <!-- KARTU 1: RINGKASAN SALDO -->
       <div class="card">
-        <h2><span>💰</span> Money Tracking</h2>
-        <p class="item-meta" style="margin-top:0;">Modul siap dipakai—tambahkan tab <strong>Money</strong> di Google Sheet &amp; routing di <code>Kode.gs</code> untuk menyimpan otomatis.</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h2 style="margin:0;"><span>💰</span> Ringkasan Keuangan</h2>
+          <button type="button" class="btn-chip" onclick="loadMoney()">↻ Muat Ulang</button>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; text-align:center;">
+          <div style="background:#f0fdf4; padding:10px; border-radius:10px; border:1px solid #bbf7d0;">
+            <div class="item-meta">Pemasukan</div>
+            <strong id="moneyTotalIn" style="color:#15803d; font-size:0.95rem;">Rp0</strong>
+          </div>
+          <div style="background:#fef2f2; padding:10px; border-radius:10px; border:1px solid #fecaca;">
+            <div class="item-meta">Pengeluaran</div>
+            <strong id="moneyTotalOut" style="color:#b91c1c; font-size:0.95rem;">Rp0</strong>
+          </div>
+          <div style="background:#f8fafc; padding:10px; border-radius:10px; border:1px solid #e2e8f0;">
+            <div class="item-meta">Sisa Saldo</div>
+            <strong id="moneySaldo" style="color:#0f172a; font-size:0.95rem;">Rp0</strong>
+          </div>
+        </div>
+      </div>
 
-        <form id="moneyForm">
-          <label for="moneyType">Tipe Transaksi</label>
-          <select id="moneyType">
-            <option value="Keluar">Pengeluaran</option>
-            <option value="Masuk">Pemasukan</option>
-          </select>
-
-          <label for="moneyAmount">Nominal (Rp)</label>
-          <input type="number" id="moneyAmount" required placeholder="Contoh: 15000" />
-
-          <label for="moneyCat">Kategori</label>
-          <select id="moneyCat">
-            <option value="Makan">Makan &amp; Minum</option>
-            <option value="Kos">Kos &amp; Kebutuhan</option>
-            <option value="Transport">Transportasi</option>
-            <option value="Akademik">Akademik / Lomba</option>
-            <option value="Pemasukan">Uang Masuk / Freelance</option>
-            <option value="Lainnya">Lainnya</option>
-          </select>
-
-          <label for="moneyNote">Catatan</label>
-          <input type="text" id="moneyNote" placeholder="Contoh: Makan siang warung" />
-
-          <button type="submit" class="btn-primary">Catat Transaksi</button>
+      <!-- KARTU 2: TARGET PEMBELIAN TERDEKAT -->
+      <div class="card">
+        <h2><span>🎯</span> Target Pembelian Terdekat</h2>
+        <form id="moneyTargetForm" style="margin-bottom:14px;">
+          <div style="display:grid; grid-template-columns:2fr 1fr auto; gap:6px;">
+            <input type="text" id="mtNama" required placeholder="Nama barang (misal: Sepatu / Buku)" />
+            <input type="number" id="mtNominal" required min="1" placeholder="Nominal" />
+            <button type="submit" class="btn-chat" style="white-space:nowrap;">+ Target</button>
+          </div>
         </form>
+        <div id="moneyTargetList" class="item-meta">Memuat target pembelian...</div>
+      </div>
+
+      <!-- KARTU 3: INPUT & TABEL HARIAN -->
+      <div class="card">
+        <h2><span>📝</span> Catat &amp; Tabel Harian</h2>
+        <form id="moneyForm" style="margin-bottom:16px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+            <div>
+              <label for="mTanggal">Tanggal</label>
+              <input type="date" id="mTanggal" required />
+            </div>
+            <div>
+              <label for="mTipe">Jenis</label>
+              <select id="mTipe">
+                <option value="Pengeluaran">➖ Pengeluaran</option>
+                <option value="Pemasukan">➕ Pemasukan</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+            <div>
+              <label for="mKategori">Kategori</label>
+              <select id="mKategori">
+                <option value="Makan/Minum">Makan / Minum</option>
+                <option value="Kebutuhan">Kebutuhan Kos / Harian</option>
+                <option value="Transport">Transport</option>
+                <option value="Akademik/Kerja">Akademik / Kerja</option>
+                <option value="Gaji/Freelance">Gaji / Freelance</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <div>
+              <label for="mNominal">Nominal (Rp)</label>
+              <input type="number" id="mNominal" required min="1" placeholder="15000" />
+            </div>
+          </div>
+
+          <label for="mKet">Keterangan</label>
+          <input type="text" id="mKet" placeholder="Contoh: Makan siang / Honor menulis" />
+
+          <button type="submit" class="btn-primary">Simpan Transaksi</button>
+        </form>
+
+        <div class="table-wrap">
+          <table class="idea-table">
+            <thead>
+              <tr>
+                <th>Tgl</th>
+                <th>Kategori &amp; Ket</th>
+                <th>Masuk</th>
+                <th>Keluar</th>
+              </tr>
+            </thead>
+            <tbody id="moneyTableBody">
+              <tr><td colspan="4" class="item-meta">Memuat transaksi...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
     
@@ -765,6 +829,7 @@
     if (name === "competition") loadData();
     if (name === "ideas") loadWorkOffice();
     if (name === "habit") loadHabitMonth();
+    if (name === "money") loadMoney();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1593,6 +1658,163 @@
         if (json.status === "ok") {
           document.getElementById("workTaskForm").reset();
           loadWorkTasks();
+        } else alert("Gagal: " + json.pesan);
+      } catch (err) { alert("Error: " + err.message); }
+    });
+
+    // =====================================
+    // MONEY TRACKING & TARGET PEMBELIAN
+    // =====================================
+    document.getElementById("mTanggal").value = new Date().toISOString().split("T")[0];
+
+    function formatRp(num) {
+      return "Rp" + Number(num || 0).toLocaleString("id-ID");
+    }
+
+    async function loadMoney() {
+      const token = getAppToken();
+      if (!token) return;
+
+      try {
+        const [logs, targets] = await Promise.all([
+          fetch(SCRIPT_URL + "?token=" + encodeURIComponent(token) + "&sheet=Money_Log&t=" + Date.now(), { cache: "no-store" }).then(r => r.json()),
+          fetch(SCRIPT_URL + "?token=" + encodeURIComponent(token) + "&sheet=Money_Target&t=" + Date.now(), { cache: "no-store" }).then(r => r.json())
+        ]);
+
+        let totalIn = 0;
+        let totalOut = 0;
+        const tbody = document.getElementById("moneyTableBody");
+
+        if (!Array.isArray(logs) || logs.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="item-meta">Belum ada transaksi tercatat.</td></tr>`;
+        } else {
+          const sorted = [...logs].reverse();
+          tbody.innerHTML = sorted.map(item => {
+            const nom = Number(item["Nominal"] || 0);
+            const isIn = String(item["Tipe"] || "").trim().toLowerCase() === "pemasukan";
+            if (isIn) totalIn += nom;
+            else totalOut += nom;
+            const tgl = String(item["Tanggal"] || "").split("T")[0];
+            return `
+              <tr>
+                <td style="font-size:0.78rem; white-space:nowrap;">${tgl}</td>
+                <td>
+                  <strong>${item["Kategori"] || "Lainnya"}</strong>
+                  <div class="item-meta">${item["Keterangan"] || ""}</div>
+                </td>
+                <td style="color:#15803d; font-weight:600;">${isIn ? formatRp(nom) : "-"}</td>
+                <td style="color:#b91c1c; font-weight:600;">${!isIn ? formatRp(nom) : "-"}</td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        const saldo = totalIn - totalOut;
+        document.getElementById("moneyTotalIn").textContent = formatRp(totalIn);
+        document.getElementById("moneyTotalOut").textContent = formatRp(totalOut);
+        document.getElementById("moneySaldo").textContent = formatRp(saldo);
+
+        // Render Target Pembelian Terdekat
+        const targetBox = document.getElementById("moneyTargetList");
+        if (!Array.isArray(targets) || targets.length === 0) {
+          targetBox.innerHTML = `<div class="item-meta">Belum ada target pembelian. Tambahkan di atas!</div>`;
+        } else {
+          targetBox.innerHTML = targets.map(t => {
+            const nama = t["Nama_Barang"] || "-";
+            const nominal = Number(t["Target_Nominal"] || 0);
+            const isDone = String(t["Status"] || "").trim().toLowerCase() === "terbeli";
+            const nextStatus = isDone ? "Proses" : "Terbeli";
+            const pct = nominal > 0 ? Math.min(100, Math.max(0, Math.round((saldo / nominal) * 100))) : 0;
+            const kurang = Math.max(0, nominal - saldo);
+
+            return `
+              <div style="padding:10px; border:1px solid var(--border); border-radius:10px; margin-bottom:8px; ${isDone ? 'opacity:0.6;' : ''}">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <div>
+                    <strong>${nama}</strong> — <span style="color:#0f172a; font-weight:600;">${formatRp(nominal)}</span>
+                    <div class="item-meta">${isDone ? "✓ Sudah terbeli" : (kurang === 0 ? "🎉 Saldo cukup untuk beli!" : "Kurang " + formatRp(kurang) + " lagi")}</div>
+                  </div>
+                  <button type="button" class="btn-status ${isDone ? 'btn-done' : 'btn-undone'}" onclick="toggleMoneyTarget(${t._row}, '${nextStatus}')">
+                    ${isDone ? "✓ Terbeli" : "○ Proses"}
+                  </button>
+                </div>
+                ${!isDone ? `
+                  <div style="background:#e2e8f0; border-radius:99px; height:8px; margin-top:8px; overflow:hidden;">
+                    <div style="background:${pct >= 100 ? '#16a34a' : '#2563eb'}; width:${pct}%; height:100%;"></div>
+                  </div>
+                ` : ""}
+              </div>
+            `;
+          }).join("");
+        }
+      } catch (err) {
+        console.error("Gagal memuat money:", err);
+      }
+    }
+
+    async function toggleMoneyTarget(row, status) {
+      const token = getAppToken();
+      if (!token) return;
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ token, action: "toggle_money_target", row, status })
+        });
+        const json = await res.json();
+        if (json.status === "ok") loadMoney();
+        else alert("Gagal: " + json.pesan);
+      } catch (err) { alert("Error: " + err.message); }
+    }
+
+    document.getElementById("moneyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const token = getAppToken();
+      if (!token) return alert("Password belum diisi.");
+      const payload = {
+        token,
+        action: "save_money_log",
+        tanggal: document.getElementById("mTanggal").value,
+        tipe: document.getElementById("mTipe").value,
+        kategori: document.getElementById("mKategori").value,
+        nominal: Number(document.getElementById("mNominal").value || 0),
+        keterangan: document.getElementById("mKet").value.trim()
+      };
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          document.getElementById("mNominal").value = "";
+          document.getElementById("mKet").value = "";
+          loadMoney();
+        } else alert("Gagal: " + json.pesan);
+      } catch (err) { alert("Error: " + err.message); }
+    });
+
+    document.getElementById("moneyTargetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const token = getAppToken();
+      if (!token) return alert("Password belum diisi.");
+      const payload = {
+        token,
+        action: "save_money_target",
+        nama: document.getElementById("mtNama").value.trim(),
+        nominal: Number(document.getElementById("mtNominal").value || 0)
+      };
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          document.getElementById("moneyTargetForm").reset();
+          loadMoney();
         } else alert("Gagal: " + json.pesan);
       } catch (err) { alert("Error: " + err.message); }
     });
